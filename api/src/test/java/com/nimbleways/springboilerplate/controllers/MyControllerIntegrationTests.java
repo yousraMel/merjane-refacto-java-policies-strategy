@@ -44,7 +44,7 @@ public class MyControllerIntegrationTests {
         private ProductRepository productRepository;
 
         @Test
-        public void processOrderShouldReturn() throws Exception {
+        public void processOrder_whenOrderExists_shouldReturnOk() throws Exception {
                 List<Product> allProducts = createProducts();
                 Set<Product> orderItems = new HashSet<Product>(allProducts);
                 Order order = createOrder(orderItems);
@@ -55,6 +55,68 @@ public class MyControllerIntegrationTests {
                                 .andExpect(status().isOk());
                 Order resultOrder = orderRepository.findById(order.getId()).get();
                 assertEquals(resultOrder.getId(), order.getId());
+        }
+        
+        @Test
+        public void processOrder_whenNormalProductAvailable_shouldPersistUpdatedStock() throws Exception {
+            // GIVEN
+            List<Product> allProducts = createProducts();
+
+            Product normalProduct = allProducts.stream()
+                    .filter(p -> p.getType().equals("NORMAL"))
+                    .findFirst()
+                    .get();
+
+            Integer initialAvailable = normalProduct.getAvailable();
+
+            Set<Product> orderItems = new HashSet<>(List.of(normalProduct));
+
+            productRepository.saveAll(allProducts);
+
+            Order order = createOrder(orderItems);
+            order = orderRepository.save(order);
+
+            // WHEN
+            mockMvc.perform(post("/orders/{orderId}/processOrder", order.getId())
+                            .contentType("application/json"))
+                    .andExpect(status().isOk());
+
+            // THEN
+            Product updatedProduct = productRepository.findById(normalProduct.getId()).get();
+
+            assertEquals(
+                    Integer.valueOf(initialAvailable - 1),
+                    updatedProduct.getAvailable()
+            );
+        }
+
+        @Test
+        public void processOrder_whenExpirableProductExpired_shouldReturnOkAndHandleProduct() throws Exception {
+            // GIVEN
+            List<Product> allProducts = createProducts();
+
+            Product expiredProduct = allProducts.stream()
+                    .filter(p -> p.getType().equals("EXPIRABLE"))
+                    .filter(p -> p.getExpiryDate().isBefore(LocalDate.now()))
+                    .findFirst()
+                    .get();
+
+            Set<Product> orderItems = new HashSet<>(List.of(expiredProduct));
+
+            productRepository.saveAll(allProducts);
+
+            Order order = createOrder(orderItems);
+            order = orderRepository.save(order);
+
+            // WHEN
+            mockMvc.perform(post("/orders/{orderId}/processOrder", order.getId())
+                            .contentType("application/json"))
+                    .andExpect(status().isOk());
+
+            // THEN
+            Product updatedProduct = productRepository.findById(expiredProduct.getId()).get();
+
+            assertEquals(Integer.valueOf(0), updatedProduct.getAvailable());
         }
 
         private static Order createOrder(Set<Product> products) {

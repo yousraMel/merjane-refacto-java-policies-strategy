@@ -37,7 +37,7 @@ public class ProductService {
     }
 
     public void handleExpiredProduct(Product p) {
-        if (p.getAvailable() > 0 && p.getExpiryDate().isAfter(LocalDate.now())) {
+        if (isAvailable(p) && p.getExpiryDate().isAfter(LocalDate.now())) {
             p.setAvailable(p.getAvailable() - 1);
             pr.save(p);
         } else {
@@ -45,5 +45,53 @@ public class ProductService {
             p.setAvailable(0);
             pr.save(p);
         }
+    }
+    
+    public void processProduct(Product product) {
+        if (product.getType().equals("NORMAL")) {
+            processNormalProduct(product);
+        } else if (product.getType().equals("SEASONAL")) {
+            processSeasonalProduct(product);
+        } else if (product.getType().equals("EXPIRABLE")) {
+            processExpirableProduct(product);
+        }
+    }
+
+    private void processNormalProduct(Product product) {
+        if (isAvailable(product)) {
+            decreaseStock(product);
+        } else {
+            int leadTime = product.getLeadTime();
+            if (leadTime > 0) {
+                notifyDelay(leadTime, product);
+            }
+        }
+    }
+
+    private void processSeasonalProduct(Product product) {
+        if (LocalDate.now().isAfter(product.getSeasonStartDate())
+                && LocalDate.now().isBefore(product.getSeasonEndDate())
+                && isAvailable(product)) {
+            decreaseStock(product);
+        } else {
+            handleSeasonalProduct(product);
+        }
+    }
+
+    private void processExpirableProduct(Product product) {
+        if (isAvailable(product) && product.getExpiryDate().isAfter(LocalDate.now())) {
+            decreaseStock(product);
+        } else {
+            handleExpiredProduct(product);
+        }
+    }
+
+    private void decreaseStock(Product product) {
+        product.setAvailable(product.getAvailable() - 1);
+        pr.save(product);
+    }
+    
+    private Boolean isAvailable(Product product) {
+    	return product.getAvailable() > 0 ; 
     }
 }
