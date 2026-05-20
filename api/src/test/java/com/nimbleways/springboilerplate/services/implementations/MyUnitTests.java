@@ -2,6 +2,9 @@ package com.nimbleways.springboilerplate.services.implementations;
 
 import com.nimbleways.springboilerplate.entities.Product;
 import com.nimbleways.springboilerplate.repositories.ProductRepository;
+import com.nimbleways.springboilerplate.services.productAvailibilityPolicy.impl.ExpirableProductAvailabilityPolicy;
+import com.nimbleways.springboilerplate.services.productAvailibilityPolicy.impl.NormalProductAvailabilityPolicy;
+import com.nimbleways.springboilerplate.services.productAvailibilityPolicy.impl.SeasonalProductAvailabilityPolicy;
 import com.nimbleways.springboilerplate.utils.Annotations.UnitTest;
 
 import org.junit.jupiter.api.Test;
@@ -23,6 +26,8 @@ public class MyUnitTests {
     private NotificationService notificationService;
     @Mock
     private ProductRepository productRepository;
+    @Mock
+    private StockService stockService;
     @InjectMocks 
     private ProductService productService;
     
@@ -40,10 +45,13 @@ public class MyUnitTests {
                 null
         );
 
-        Mockito.when(productRepository.save(product)).thenReturn(product);
+       
+        StockService realStockService = new StockService(productRepository, notificationService);
+        NormalProductAvailabilityPolicy policy = new NormalProductAvailabilityPolicy(realStockService);
+//        Mockito.when(productRepository.save(product)).thenReturn(product);
 
         // WHEN
-        productService.processProduct(product);
+        policy.process(product);
 
         // THEN
         assertEquals(1, product.getAvailable());
@@ -60,10 +68,14 @@ public class MyUnitTests {
         // GIVEN
         Product product =new Product(null, 15, 0, "NORMAL", "RJ45 Cable", null, null, null);
 
-        Mockito.when(productRepository.save(product)).thenReturn(product);
+//        Mockito.when(productRepository.save(product)).thenReturn(product);
+
+        StockService realStockService = new StockService(productRepository, notificationService);
+        NormalProductAvailabilityPolicy policy = new NormalProductAvailabilityPolicy(realStockService);
 
         // WHEN
-        productService.notifyDelay(product.getLeadTime(), product);
+        policy.process(product);
+
 
         // THEN
         assertEquals(0, product.getAvailable());
@@ -86,10 +98,12 @@ public class MyUnitTests {
                 LocalDate.now().plusDays(10)
         );
 
-        Mockito.when(productRepository.save(product)).thenReturn(product);
+//        Mockito.when(productRepository.save(product)).thenReturn(product);
+        StockService realStockService = new StockService(productRepository, notificationService);
+        SeasonalProductAvailabilityPolicy policy = new SeasonalProductAvailabilityPolicy(realStockService, productRepository, notificationService);
 
         // WHEN
-        productService.handleSeasonalProduct(product);
+        policy.process(product);
 
         // THEN
         assertEquals(0, product.getAvailable());
@@ -114,10 +128,12 @@ public class MyUnitTests {
                 LocalDate.now().plusDays(5)
         );
 
-        Mockito.when(productRepository.save(product)).thenReturn(product);
+//        Mockito.when(productRepository.save(product)).thenReturn(product);
+        StockService realStockService = new StockService(productRepository, notificationService);
+        SeasonalProductAvailabilityPolicy policy = new SeasonalProductAvailabilityPolicy(realStockService, productRepository, notificationService);
 
         // WHEN
-        productService.handleSeasonalProduct(product);
+        policy.process(product);
 
         // THEN
         assertEquals(0, product.getAvailable());
@@ -142,10 +158,12 @@ public class MyUnitTests {
                 LocalDate.now().plusDays(30)
         );
 
-        Mockito.when(productRepository.save(product)).thenReturn(product);
+//        Mockito.when(productRepository.save(product)).thenReturn(product);
+        StockService realStockService = new StockService(productRepository, notificationService);
+        SeasonalProductAvailabilityPolicy policy = new SeasonalProductAvailabilityPolicy(realStockService, productRepository, notificationService);
 
         // WHEN
-        productService.handleSeasonalProduct(product);
+        policy.process(product);
 
         // THEN
         assertEquals(0, product.getAvailable());
@@ -168,10 +186,12 @@ public class MyUnitTests {
                 null
         );
 
-        Mockito.when(productRepository.save(product)).thenReturn(product);
+//        Mockito.when(productRepository.save(product)).thenReturn(product);
+        StockService realStockService = new StockService(productRepository, notificationService);
+        ExpirableProductAvailabilityPolicy policy = new ExpirableProductAvailabilityPolicy(realStockService, productRepository, notificationService);
 
         // WHEN
-        productService.handleExpiredProduct(product);
+        policy.process(product);
 
         // THEN
         assertEquals(1, product.getAvailable());
@@ -194,10 +214,12 @@ public class MyUnitTests {
                 null
         );
 
-        Mockito.when(productRepository.save(product)).thenReturn(product);
+//        Mockito.when(productRepository.save(product)).thenReturn(product);
+        StockService realStockService = new StockService(productRepository, notificationService);
+        ExpirableProductAvailabilityPolicy policy = new ExpirableProductAvailabilityPolicy(realStockService, productRepository, notificationService);
 
         // WHEN
-        productService.handleExpiredProduct(product);
+        policy.process(product);
 
         // THEN
         assertEquals(0, product.getAvailable());
